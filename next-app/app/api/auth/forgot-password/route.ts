@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Document } from "mongodb";
 import { z } from "zod";
 import { getDb } from "@/lib/mongo";
 import { env } from "@/lib/env";
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ detail: "Valid email is required" }, { status: 400 });
   const email = parsed.data.email.toLowerCase();
   const db = await getDb();
-  const user = await db.collection<any>("userGoals").findOne({ email });
+  const user = await db.collection<Document>("userGoals").findOne({ email });
   if (!user) return NextResponse.json(generic);
   const token = crypto.randomBytes(32).toString("base64url");
   const hash = crypto.createHash("sha256").update(token).digest("hex");

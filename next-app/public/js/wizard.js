@@ -3,7 +3,6 @@ import { apiFetch } from "./api.js";
 let step = 0;
 const steps = document.querySelectorAll(".step");
 const dots = document.querySelectorAll(".dot");
-const params = new URLSearchParams(window.location.search);
 
 function buildRegistrationPayload() {
   return {
@@ -141,7 +140,7 @@ window.cancelOnboarding = async () => {
       })
     });
 
-    window.location.href = "./dashboard.html";
+    window.open("./dashboard.html", "_self");
   } catch (err) {
     console.error("Failed to cancel onboarding", err);
     alert("Failed to pause onboarding");
@@ -194,7 +193,7 @@ window.submitWizard = async () => {
     localStorage.setItem("user", JSON.stringify(updated.user));
     localStorage.setItem("onboardingCompleted", "true");
 
-    window.location.href = "./dashboard.html";
+    window.open("./dashboard.html", "_self");
 
   } catch (err) {
     console.error(err);

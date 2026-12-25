@@ -16,6 +16,9 @@ export async function getDb(): Promise<Db> {
 
 export function stripMongoId<T extends Record<string, unknown>>(doc: T | null): T | null {
   if (!doc) return null;
-  const { _id, password, ...safe } = doc;
-  return { ...safe, ...(_id ? { id: String(_id) } : {}) } as T;
+  const safe = { ...doc };
+  const id = safe._id;
+  delete safe._id;
+  delete safe.password;
+  return { ...safe, ...(id ? { id: String(id) } : {}) } as T;
 }

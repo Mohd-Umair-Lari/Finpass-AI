@@ -35,7 +35,7 @@ export function initOAuthButtons() {
       btn.dataset.busy = "1";
       btn.disabled = true;
       btn.innerHTML = SPINNER;
-      window.location.href = `${BACKEND_URL}/api/auth/${provider}/authorize`;
+      window.open(`${BACKEND_URL}/api/auth/${provider}/authorize`, "_self");
     });
   }
 

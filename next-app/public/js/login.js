@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (res.access_token) {
           localStorage.setItem("access_token", res.access_token);
         }
-        window.location.href = "./dashboard.html";
+        window.open("./dashboard.html", "_self");
       } else {
         throw new Error(res.message || "Login failed - invalid response");
       }

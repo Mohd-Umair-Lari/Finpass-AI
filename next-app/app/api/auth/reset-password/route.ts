@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Document } from "mongodb";
 import { z } from "zod";
 import crypto from "node:crypto";
 import { getDb } from "@/lib/mongo";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   if (issues.length) return NextResponse.json({ detail: { error: "Password is not strong enough", issues } }, { status: 400 });
   const hash = crypto.createHash("sha256").update(parsed.data.token).digest("hex");
   const db = await getDb();
-  const record = await db.collection<any>("passwordResetTokens").findOne({ token_hash: hash, used: false, expires_at: { $gt: new Date() } });
+  const record = await db.collection<Document>("passwordResetTokens").findOne({ token_hash: hash, used: false, expires_at: { $gt: new Date() } });
   if (!record) return NextResponse.json({ detail: "Invalid or expired reset token" }, { status: 400 });
   await db.collection("userGoals").updateOne({ email: record.email }, { $set: { password: await hashPassword(parsed.data.new_password), password_reset_at: new Date().toISOString() } });
   await db.collection("passwordResetTokens").updateOne({ _id: record._id }, { $set: { used: true, used_at: new Date() } });
