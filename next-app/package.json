@@ -14,6 +14,7 @@
     "jose": "^6.2.15",
     "mongodb": "^7.8.0",
     "next": "16.4.5",
+    "pdfkit": "^0.21.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "resend": "^6.37.0",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
