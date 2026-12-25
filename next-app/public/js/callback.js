@@ -63,9 +63,9 @@ console.log("🔥 callback.js loaded");
       console.log("✅ GitHub sign in successful");
       const user = JSON.parse(localStorage.getItem("user"));
       if (user && user.onboarding && user.onboarding.status === "completed") {
-        window.location.href = "/static/dashboard.html";
+        window.open("/static/dashboard.html", "_self");
       } else {
-        window.location.href = "/static/wizard.html";
+        window.open("/static/wizard.html", "_self");
       }
     })
     .catch((err) => fail(err.message || "Could not load your profile."));

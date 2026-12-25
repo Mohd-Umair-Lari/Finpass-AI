@@ -34,8 +34,10 @@ btn.addEventListener("click", async () => {
     });
 
     localStorage.setItem("user", JSON.stringify(res.user));
+    if (res.access_token) localStorage.setItem("access_token", res.access_token);
+    if (res.refresh_token) localStorage.setItem("refresh_token", res.refresh_token);
 
-    window.location.href = "/static/wizard.html";
+    window.open("/static/wizard.html", "_self");
 
   } catch (err) {
     alert(err.message || "Registration failed");

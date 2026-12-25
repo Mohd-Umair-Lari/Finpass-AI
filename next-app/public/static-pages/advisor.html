@@ -154,7 +154,8 @@
   </div>
 
   <script type="module">
-    import { apiFetch } from './js/api.js';
+    import { apiFetch } from '../js/api.js';
+    import { bindPdfDownload } from '../js/utils/pdf-download.js';
 
     // ── Config ────────────────────────────────────────────────────────────────
     const SECTION_META = [
@@ -166,7 +167,6 @@
       { icon: '🚀', color: 'rgba(99,102,241,0.12)', label: 'SECTION 6', title: 'Wealth-Building Tactics' },
       { icon: '🛡️', color: 'rgba(239,68,68,0.10)', label: 'SECTION 7', title: 'Top Risks to Watch' },
     ];
-    let currentInsight = '';
 
     // ── Helpers ───────────────────────────────────────────────────────────────
     const fmt = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n || 0);
@@ -254,7 +254,6 @@
       show('loading-state');
       hide('error-state');
       document.getElementById('insight-sections').style.display = 'none';
-      currentInsight = '';
       document.getElementById('alloc-section').style.display = 'none';
       document.getElementById('profile-strip').style.display = 'none';
       document.getElementById('motive-banner').style.display = 'none';
@@ -264,7 +263,6 @@
 
       try {
         const data = await apiFetch(`/api/ai/investment-insight/${user.email}`);
-        currentInsight = data.insight || '';
 
         // Profile strip
         const income = data.user_profile?.income || 0;
@@ -320,47 +318,10 @@
     document.getElementById('btn-back2').addEventListener('click', () => window.location.href = './dashboard.html');
     document.getElementById('btn-retry').addEventListener('click', loadAdvisor);
     document.getElementById('btn-regenerate').addEventListener('click', loadAdvisor);
-    document.getElementById('btn-download-pdf').addEventListener('click', async () => {
-      const button = document.getElementById('btn-download-pdf');
-      const status = document.getElementById('pdf-status');
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
-      const insight = currentInsight.trim();
-      if (!user || !insight) return;
-
-      button.disabled = true;
-      button.textContent = 'Preparing PDF…';
-      status.style.display = 'none';
-      try {
-        const response = await fetch('/api/financial-plan/pdf', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(localStorage.getItem('access_token')
-              ? { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
-              : {}),
-          },
-          body: JSON.stringify({ insight }),
-        });
-        if (!response.ok) {
-          const error = await response.json().catch(() => ({}));
-          throw new Error(error.detail || `PDF download failed (${response.status})`);
-        }
-
-        const pdf = await response.blob();
-        const url = URL.createObjectURL(pdf);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `finpass-financial-plan-${new Date().toISOString().slice(0, 10)}.pdf`;
-        link.click();
-        URL.revokeObjectURL(url);
-      } catch (error) {
-        status.textContent = error.message || 'Could not create the PDF. Please try again.';
-        status.style.display = 'block';
-        status.style.color = '#dc2626';
-      } finally {
-        button.disabled = false;
-        button.textContent = 'Download PDF';
-      }
+    bindPdfDownload({
+      buttonId: 'btn-download-pdf',
+      statusId: 'pdf-status',
+      label: 'Download PDF',
     });
 
     // ── Theme toggle ──────────────────────────────────────────────────────────

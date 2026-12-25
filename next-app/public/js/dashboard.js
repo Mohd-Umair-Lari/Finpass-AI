@@ -6,6 +6,7 @@ import { populateMetrics, populateGoalData, loadRecommendedActions } from "./com
 import { setupChatbot, setChatbotUser } from "./components/chatbot.js";
 import { populateProfileData, setupProfileEditor } from "./components/profile.js";
 import { chatStorageKey } from "./utils/chat-session.js";
+import { bindPdfDownload } from "./utils/pdf-download.js";
 
 console.log("📊 Dashboard Initializing...");
 
@@ -54,7 +55,7 @@ function closeChatModal() {
 async function loadUserData() {
   let user = JSON.parse(localStorage.getItem("user"));
   if (!user) {
-    window.location.href = "/static/login.html";
+    window.open("/static/login.html", "_self");
     return null;
   }
 
@@ -80,7 +81,7 @@ window.logout = () => {
   if (confirm('Are you sure you want to logout?')) {
     localStorage.removeItem('user');
     localStorage.removeItem('onboardingCompleted');
-    window.location.href = '/';
+    window.open('/', "_self");
   }
 };
 
@@ -90,6 +91,11 @@ window.toggleSidebar = toggleSidebar;
 
 document.addEventListener('DOMContentLoaded', async () => {
   try {
+    bindPdfDownload({
+      buttonId: "dashboard-pdf-btn",
+      statusId: "dashboard-pdf-status",
+      resumePending: true,
+    });
     setupNavigation(populateProfileData);
     setupProfileEditor();
     const dashboardChatRoot = document.getElementById('dashboard-chat-panel');

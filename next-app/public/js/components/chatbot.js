@@ -171,26 +171,6 @@ export function setupChatbot(options = {}) {
     }
   }
 
-  function formatSessionTime(value) {
-    if (!value) return 'Just now';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Recent';
-    const now = Date.now();
-    const diffMinutes = Math.floor((now - date.getTime()) / 60000);
-    if (diffMinutes < 1) return 'Just now';
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-  }
-
-  function formatMessageCount(count) {
-    const safeCount = Number.isFinite(Number(count)) ? Number(count) : 0;
-    return `${safeCount} message${safeCount === 1 ? '' : 's'}`;
-  }
-
   function renderSessionsList() {
     if (!sessionsList) return;
     if (!sessionsCache.length) {
@@ -243,7 +223,7 @@ export function setupChatbot(options = {}) {
         `/api/chat/history/${encodeURIComponent(user.email)}/${encodeURIComponent(sessionId)}`
       );
       renderMessages(data.messages || []);
-    } catch (err) {
+    } catch {
       showEmptyHint();
       appendError('Could not load this conversation.');
     }

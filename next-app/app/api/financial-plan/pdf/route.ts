@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
+import path from "node:path";
 import { NextResponse } from "next/server";
-import { getFinancialPlanProfile } from "@/lib/financial-plan";
+import { generateFinancialPlan, getFinancialPlanProfile } from "@/lib/financial-plan";
 import { authorizedEmail } from "@/lib/request-auth";
 
 const SECTION_TITLES = [
@@ -31,15 +32,11 @@ function parseSections(insight: string) {
 }
 
 function currency(amount: number) {
-  return `INR ${Math.round(amount).toLocaleString("en-IN")}`;
-}
-
-function pdfText(value: string) {
-  return value
-    .replace(/₹/g, "INR ")
-    .replace(/[–—]/g, "-")
-    .replace(/•/g, "-")
-    .replace(/[^\x00-\xFF]/g, "");
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
 function createPdf(
@@ -48,6 +45,9 @@ function createPdf(
   insight: string
 ) {
   const document = new PDFDocument({ size: "A4", margin: 56, bufferPages: true });
+  const fonts = path.join(process.cwd(), "assets", "fonts");
+  document.registerFont("FinPass-Regular", path.join(fonts, "DejaVuSans.ttf"));
+  document.registerFont("FinPass-Bold", path.join(fonts, "DejaVuSans-Bold.ttf"));
   const chunks: Buffer[] = [];
   const completed = new Promise<Buffer>((resolve, reject) => {
     document.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -55,47 +55,47 @@ function createPdf(
     document.on("error", reject);
   });
 
-  document.font("Helvetica-Bold").fontSize(24).fillColor("#312e81")
+  document.font("FinPass-Bold").fontSize(24).fillColor("#312e81")
     .text("Your AI Financial Plan", { align: "center" });
   document.moveDown(0.6);
-  document.font("Helvetica").fontSize(11).fillColor("#475569")
-    .text(pdfText(`Prepared for ${profile.name}`), { align: "center" })
-    .text(pdfText(profile.email), { align: "center" })
+  document.font("FinPass-Regular").fontSize(11).fillColor("#475569")
+    .text(`Prepared for ${profile.name}`, { align: "center" })
+    .text(profile.email, { align: "center" })
     .text(new Date().toLocaleDateString("en-IN", { dateStyle: "long" }), { align: "center" });
 
   document.moveDown(2);
-  document.font("Helvetica-Bold").fontSize(15).fillColor("#111827").text("Your financial snapshot");
+  document.font("FinPass-Bold").fontSize(15).fillColor("#111827").text("Your financial snapshot");
   document.moveDown(0.6);
-  document.font("Helvetica").fontSize(11).fillColor("#334155");
+  document.font("FinPass-Regular").fontSize(11).fillColor("#334155");
   [
     `Monthly income: ${currency(profile.income)}`,
     `Monthly expenses: ${currency(profile.expenses)}`,
     `Monthly surplus: ${currency(profile.savings)}`,
     `Goal: ${profile.goal}`,
     `Risk level: ${profile.risk}`,
-  ].forEach((line) => document.text(pdfText(line), { paragraphGap: 5 }));
+  ].forEach((line) => document.text(line, { paragraphGap: 5 }));
 
   document.moveDown(1.2);
-  document.font("Helvetica-Bold").fontSize(15).fillColor("#111827").text("Recommended portfolio allocation");
+  document.font("FinPass-Bold").fontSize(15).fillColor("#111827").text("Recommended portfolio allocation");
   document.moveDown(0.6);
-  document.font("Helvetica").fontSize(11).fillColor("#334155")
+  document.font("FinPass-Regular").fontSize(11).fillColor("#334155")
     .text(`Equity ${allocation.equity}%   |   Debt ${allocation.debt}%   |   Cash ${allocation.cash}%`);
 
   for (const [index, section] of parseSections(insight).entries()) {
     document.addPage();
-    document.font("Helvetica-Bold").fontSize(17).fillColor("#312e81")
+    document.font("FinPass-Bold").fontSize(17).fillColor("#312e81")
       .text(`SECTION ${index + 1}`, { characterSpacing: 1 });
     document.moveDown(0.35);
-    document.fontSize(14).fillColor("#111827").text(pdfText(section.title));
+    document.fontSize(14).fillColor("#111827").text(section.title);
     document.moveDown(0.9);
-    document.font("Helvetica").fontSize(11).fillColor("#334155")
-      .text(pdfText(section.body), { lineGap: 4, paragraphGap: 7 });
+    document.font("FinPass-Regular").fontSize(11).fillColor("#334155")
+      .text(section.body, { lineGap: 4, paragraphGap: 7 });
   }
 
   document.addPage();
-  document.font("Helvetica-Bold").fontSize(13).fillColor("#111827").text("Important information");
+  document.font("FinPass-Bold").fontSize(13).fillColor("#111827").text("Important information");
   document.moveDown(0.5);
-  document.font("Helvetica").fontSize(10).fillColor("#475569")
+  document.font("FinPass-Regular").fontSize(10).fillColor("#475569")
     .text("FinPass AI provides educational and informational content only. This plan is not investment, tax, or legal advice and does not guarantee returns. Projections are illustrative. Consider consulting a SEBI-registered investment advisor before making financial decisions.");
   document.end();
   return completed;
@@ -105,19 +105,10 @@ export async function POST(request: Request) {
   const email = await authorizedEmail(request);
   if (email instanceof Response) return email;
 
-  let body: { insight?: unknown };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ detail: "Invalid request body" }, { status: 400 });
-  }
-  if (typeof body.insight !== "string" || !body.insight.trim() || body.insight.length > 50_000) {
-    return NextResponse.json({ detail: "A valid financial plan is required" }, { status: 400 });
-  }
-
   const plan = await getFinancialPlanProfile(email);
   if (!plan) return NextResponse.json({ detail: "User not found" }, { status: 404 });
-  const pdf = await createPdf(plan.profile, plan.allocation, body.insight);
+  const insight = await generateFinancialPlan(plan.profile);
+  const pdf = await createPdf(plan.profile, plan.allocation, insight);
   const filename = `finpass-financial-plan-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {

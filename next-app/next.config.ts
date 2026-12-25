@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/api/financial-plan/pdf": ["./assets/fonts/**/*"],
+  },
   async rewrites() {
     return [{ source: "/static/:path*", destination: "/static-pages/:path*" }];
   },

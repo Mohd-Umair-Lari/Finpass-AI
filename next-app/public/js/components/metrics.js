@@ -1,7 +1,7 @@
 
 
 import { apiFetch } from "../api.js";
-import { formatCurrency, safeExtract, escapeHtml } from "../utils/formatting.js";
+import { formatCurrency, safeExtract } from "../utils/formatting.js";
 
 let charts = {};
 
